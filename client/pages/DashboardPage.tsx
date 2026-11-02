@@ -13,7 +13,7 @@ export function DashboardPage({ user }: { user: AuthUser }) {
             <div className="row g-3 my-3">
               {Object.entries(summary).map(([label, value]) => <div className="col-sm-4" key={label}><div className="card p-4"><p className="text-capitalize text-secondary-emphasis">{label}</p><p className="display-6 mb-0">{value}</p></div></div>)}
             </div>
-            <a className="btn btn-primary" href="/manage">View organizations</a>
+            <div className="d-flex flex-wrap gap-3"><a className="btn btn-primary" href="/manage">Search customers</a><a className="btn btn-outline-light" href="/plans">Manage plans</a><a className="btn btn-outline-light" href="/features">Manage features</a></div>
           </>
         ) : (
           <div className="card p-4 mt-4">

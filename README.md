@@ -46,10 +46,12 @@ files are ignored by Git; keep them together and never commit them or private ke
 npm run lint
 npm run typecheck
 npm test
+npm run test:management
 ```
 
 Tests include a temporary PostgreSQL instance and leave your application database
-untouched. They cover authentication, sessions, role checks, and organization isolation.
+untouched. They cover authentication, role/organization restrictions, draft forms,
+published-version immutability, filtered pagination, and usage-preserving plan assignment.
 
 ## Accounts and pages
 
@@ -57,7 +59,16 @@ untouched. They cover authentication, sessions, role checks, and organization is
 - `/login`: sign in; use **Sign out** in the header to end the session.
 - `/dashboard`: customer or manager summary and role-specific navigation.
 - `/organization`: the signed-in customer's subscription and private report previews.
-- `/manage`: manager-only organization list; **View organization** opens its workspace.
+- `/plans`: published catalog for customers; draft management and version history for managers.
+- `/plans/new`: manager plan builder; save a draft, then publish its fixed settings.
+- `/features`: manager feature create/edit forms, unused-definition deletion, and archiving.
+- `/manage`: manager customer search with name/plan/status filters and pagination.
+- `/organizations/<id>`: customer details; managers can edit the organization name,
+  assign a published demonstration plan/status, and inspect real recent activity.
+
+Use **Edit draft** or **View version** on Plans to open a specific version. Publishing
+a newer version leaves existing assignments unchanged; explicit plan changes preserve
+the current UTC month's consumed usage. Demonstration assignments collect no payment.
 
 Registration never grants manager permissions or joins an existing organization by
 name. The backend checks roles and organization ownership on every protected request.

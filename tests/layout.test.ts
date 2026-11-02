@@ -29,11 +29,15 @@ describe('shared application layout', () => {
     const customer = renderToStaticMarkup(createElement(SiteHeader, { user: { ...base, role: 'customer' } }));
     expect(customer).toContain('href="/organization"');
     expect(customer).toContain('href="/dashboard"');
+    expect(customer).toContain('href="/plans"');
+    expect(customer).not.toContain('href="/features"');
     expect(customer).toContain('Sign out');
     expect(customer).not.toContain('href="/manage"');
     expect(customer).not.toContain('href="/register"');
     const manager = renderToStaticMarkup(createElement(SiteHeader, { user: { ...base, role: 'product_manager', organization_id: null, organization_name: null } }));
     expect(manager).toContain('href="/manage"');
+    expect(manager).toContain('href="/plans"');
+    expect(manager).toContain('href="/features"');
     expect(manager).not.toContain('href="/organization"');
   });
 });

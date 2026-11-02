@@ -1,14 +1,16 @@
-INSERT INTO plans (name, description) VALUES
-  ('Free', 'Explore the demonstration reports.'),
-  ('Pro', 'A demonstration plan for individual users.'),
-  ('Team', 'A demonstration plan with a higher export allowance.')
-ON CONFLICT (name) DO NOTHING;
+INSERT INTO plans (name, description, seed_key) VALUES
+  ('Free', 'Explore the demonstration reports.', 'free'),
+  ('Pro', 'A demonstration plan for individual users.', 'pro'),
+  ('Team', 'A demonstration plan with a higher export allowance.', 'team')
+ON CONFLICT DO NOTHING;
 
-INSERT INTO plan_versions (plan_id, version_number, status, monthly_price_cents, export_limit)
-SELECT plans.id, 1, 'published', seed.price, seed.allowance
-FROM (VALUES ('Free', 0, 0), ('Pro', 1900, 10), ('Team', 4900, 100))
-  AS seed(name, price, allowance)
-JOIN plans ON plans.name = seed.name
+-- Assemble initial versions as drafts, then publish after their entitlements exist.
+-- Existing published versions are never edited by seeding.
+INSERT INTO plan_versions (plan_id, version_number, status, monthly_price_cents, export_limit, display_name, description)
+SELECT plans.id, 1, 'draft', seed.price, seed.allowance, plans.name, plans.description
+FROM (VALUES ('free', 0, 0), ('pro', 1900, 10), ('team', 4900, 100))
+  AS seed(key, price, allowance)
+JOIN plans ON plans.seed_key = seed.key
 ON CONFLICT (plan_id, version_number) DO NOTHING;
 
 -- All organizations, users, and reports below are fictional public demo fixtures.
@@ -33,27 +35,31 @@ INSERT INTO users (name, email, role)
 VALUES ('Demo Product Manager', 'manager@example.test', 'product_manager')
 ON CONFLICT (lower(email)) DO NOTHING;
 
-INSERT INTO features (key, name, description) VALUES
-  ('view_reports', 'View reports', 'View organization reports.'),
-  ('expanded_summary', 'Expanded summary', 'View additional report details.'),
-  ('export_csv', 'CSV export', 'Generate a CSV export within the monthly allowance.')
+INSERT INTO features (key, name, description, is_builtin) VALUES
+  ('view_reports', 'View reports', 'View organization reports.', true),
+  ('expanded_summary', 'Expanded summary', 'View additional report details.', true),
+  ('export_csv', 'CSV export', 'Generate a CSV export within the monthly allowance.', true)
 ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO plan_entitlements (plan_version_id, feature_id, enabled)
 SELECT v.id, f.id,
-  f.key = 'view_reports' OR p.name IN ('Pro', 'Team')
+  f.key = 'view_reports' OR p.seed_key IN ('pro', 'team')
 FROM plans p
 JOIN plan_versions v ON v.plan_id = p.id AND v.version_number = 1
 CROSS JOIN features f
-WHERE p.name IN ('Free', 'Pro', 'Team')
+WHERE p.seed_key IN ('free', 'pro', 'team') AND v.status='draft'
   AND f.key IN ('view_reports', 'expanded_summary', 'export_csv')
 ON CONFLICT (plan_version_id, feature_id) DO NOTHING;
 
+UPDATE plan_versions v SET status='published',published_at=now()
+FROM plans p WHERE p.id=v.plan_id AND p.seed_key IN ('free','pro','team')
+  AND v.version_number=1 AND v.status='draft';
+
 INSERT INTO subscriptions (organization_id, plan_version_id)
 SELECT o.id, v.id
-FROM (VALUES ('pine-studio', 'Free'), ('summit-analytics', 'Pro'), ('cedar-labs', 'Team')) AS seed(slug, plan)
+FROM (VALUES ('pine-studio', 'free'), ('summit-analytics', 'pro'), ('cedar-labs', 'team')) AS seed(slug, plan)
 JOIN organizations o ON o.slug = seed.slug AND o.is_demo = true
-JOIN plans p ON p.name = seed.plan
+JOIN plans p ON p.seed_key = seed.plan
 JOIN plan_versions v ON v.plan_id = p.id AND v.version_number = 1
 ON CONFLICT (organization_id) DO NOTHING;
 

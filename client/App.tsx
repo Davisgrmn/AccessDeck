@@ -6,13 +6,18 @@ import { AccountPage } from './pages/AccountPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { OrganizationPage } from './pages/OrganizationPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
+import { PlansPage } from './pages/PlansPage';
+import { PlanBuilderPage } from './pages/PlanBuilderPage';
+import { FeaturesPage } from './pages/FeaturesPage';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const path = window.location.pathname;
-  const publicPage = ['/', '/login', '/register'].includes(path);
+  const publicPage = ['/', '/login', '/register', '/plans'].includes(path);
+  const versionRoute = path.match(/^\/plans\/([1-9][0-9]*)\/versions\/([1-9][0-9]*)$/);
+  const managerPage = ['/manage', '/features', '/plans/new'].includes(path) || Boolean(versionRoute);
   useEffect(() => {
     const controller = new AbortController();
     api<Session>('/api/auth/session', { signal: controller.signal }).then(setSession).catch(() => {
@@ -41,12 +46,17 @@ export function App() {
   let page;
   if (!session) page = <p role="status">Loading your session…</p>;
   else if (path === '/') page = <LandingPage />;
-  else if (path === '/login' || path === '/register') page = session.user ? <p role="status">Opening your dashboard…</p> : <AccountPage mode={path === '/login' ? 'login' : 'register'} session={session} onAuthenticated={(result) => { setSession(result); window.location.assign('/dashboard'); }} />;
+  else if (path === '/login' || path === '/register') page = session.user ? <p role="status">Opening your dashboard…</p> : <AccountPage mode={path === '/login' ? 'login' : 'register'} session={session} onAuthenticated={setSession} />;
+  else if (path === '/plans') page = <PlansPage user={session.user} csrfToken={session.csrfToken} />;
   else if (!session.user) page = <p role="status">Opening sign-in…</p>;
+  else if (managerPage && session.user.role !== 'product_manager') page = <div className="alert alert-warning" role="alert">This page requires a product manager account. <a className="alert-link" href="/dashboard">Return to your dashboard</a>.</div>;
   else if (path === '/dashboard') page = <DashboardPage user={session.user} />;
-  else if (path === '/organization' && session.user.organization_id) page = <OrganizationPage organizationId={session.user.organization_id} />;
-  else if (path === '/manage') page = session.user.role === 'product_manager' ? <OrganizationsPage /> : <div className="alert alert-warning" role="alert">This page requires a product manager account. <a className="alert-link" href="/dashboard">Return to your dashboard</a>.</div>;
-  else if (/^\/organizations\/[1-9][0-9]*$/.test(path)) page = <OrganizationPage organizationId={Number(path.split('/')[2])} />;
+  else if (path === '/organization' && session.user.organization_id) page = <OrganizationPage organizationId={session.user.organization_id} user={session.user} csrfToken={session.csrfToken} />;
+  else if (path === '/manage') page = <OrganizationsPage />;
+  else if (path === '/features') page = <FeaturesPage csrfToken={session.csrfToken} />;
+  else if (path === '/plans/new') page = <PlanBuilderPage csrfToken={session.csrfToken} />;
+  else if (versionRoute) page = <PlanBuilderPage planId={Number(versionRoute[1])} versionId={Number(versionRoute[2])} csrfToken={session.csrfToken} />;
+  else if (/^\/organizations\/[1-9][0-9]*$/.test(path)) page = <OrganizationPage organizationId={Number(path.split('/')[2])} user={session.user} csrfToken={session.csrfToken} />;
   else page = <p>This page is unavailable. <a href="/dashboard">Open your dashboard</a>.</p>;
 
   return <AppLayout user={session?.user} onSignOut={() => { void signOut(); }} signingOut={signingOut}>

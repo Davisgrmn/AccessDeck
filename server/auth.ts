@@ -131,7 +131,7 @@ export function authentication(database: Database, secureCookies: boolean) {
       const result = await database.query(`
         WITH free_plan AS (
           SELECT v.id FROM plan_versions v JOIN plans p ON p.id=v.plan_id
-          WHERE p.name='Free' AND p.archived_at IS NULL AND v.status='published' ORDER BY v.version_number DESC LIMIT 1
+          WHERE p.seed_key='free' AND p.archived_at IS NULL AND v.status='published' ORDER BY v.version_number DESC LIMIT 1
         ), org AS (
           INSERT INTO organizations(slug,name) SELECT $1,$2 WHERE EXISTS(SELECT 1 FROM free_plan) RETURNING id,name
         ), account AS (
@@ -180,5 +180,5 @@ export function authentication(database: Database, secureCookies: boolean) {
     response.clearCookie(cookieName, { httpOnly: true, sameSite: 'lax', secure: secureCookies || request.secure, path: '/' });
     response.sendStatus(204);
   });
-  return { router, load, requireUser, requireManager };
+  return { router, load, requireUser, requireManager, csrf };
 }
