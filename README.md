@@ -47,11 +47,13 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:management
+npm run test:exports
 ```
 
 Tests include a temporary PostgreSQL instance and leave your application database
 untouched. They cover authentication, role/organization restrictions, draft forms,
-published-version immutability, filtered pagination, and usage-preserving plan assignment.
+published versions, customer search, UTC quotas, concurrent exports, duplicate retries,
+and usage-preserving plan assignment. Export checks use isolated databases.
 
 ## Accounts and pages
 
@@ -59,12 +61,24 @@ published-version immutability, filtered pagination, and usage-preserving plan a
 - `/login`: sign in; use **Sign out** in the header to end the session.
 - `/dashboard`: customer or manager summary and role-specific navigation.
 - `/organization`: the signed-in customer's subscription and private report previews.
+- `/reports`: organization report previews, expanded summaries, CSV exports, and retry/concurrency checks.
+- `/usage`: current UTC allowance and dated exports with saved CSV downloads.
 - `/plans`: published catalog for customers; draft management and version history for managers.
 - `/plans/new`: manager plan builder; save a draft, then publish its fixed settings.
 - `/features`: manager feature create/edit forms, unused-definition deletion, and archiving.
 - `/manage`: manager customer search with name/plan/status filters and pagination.
 - `/organizations/<id>`: customer details; managers can edit the organization name,
   assign a published demonstration plan/status, and inspect real recent activity.
+- `/organizations/<id>/reports` and `/organizations/<id>/usage`: the selected
+  organization's reports and usage; manager links are on customer details.
+
+On customer details, managers can use **Explain feature access** to check a capability
+without consuming quota. Exports check the assigned version and active subscription
+in the backend. Successful CSV generation consumes one unit; denials consume none.
+Retries recover the saved CSV without counting again, including after a month/plan
+change. **Try two simultaneous exports** makes two real attempts; with one unit
+remaining, exactly one succeeds. A one-export plan assigned to a fresh customer is
+a convenient demonstration. **Try a new export** displays a backend quota denial.
 
 Use **Edit draft** or **View version** on Plans to open a specific version. Publishing
 a newer version leaves existing assignments unchanged; explicit plan changes preserve

@@ -19,7 +19,7 @@ export function DashboardPage({ user }: { user: AuthUser }) {
           <div className="card p-4 mt-4">
             <h2 className="h4">{user.organization_name}</h2>
             <p className="text-secondary-emphasis">Your organization’s subscription and private report previews are available in your workspace.</p>
-            <div><a className="btn btn-primary" href="/organization">Open my organization</a></div>
+            <div className="d-flex flex-wrap gap-3"><a className="btn btn-primary" href="/organization">Open my organization</a><a className="btn btn-outline-light" href="/reports">Open reports</a><a className="btn btn-outline-light" href="/usage">View usage</a></div>
           </div>
         )}
       </Resource>

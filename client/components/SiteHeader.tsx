@@ -13,7 +13,7 @@ export function SiteHeader({ user = null, onSignOut, signingOut = false }: { use
             <a className="text-light text-decoration-none" href="/plans">Plans</a>
             {user.role === 'product_manager'
               ? <><a className="text-light text-decoration-none" href="/features">Features</a><a className="text-light text-decoration-none" href="/manage">Customers</a></>
-              : <a className="text-light text-decoration-none" href="/organization">My organization</a>}
+              : <><a className="text-light text-decoration-none" href="/organization">My organization</a><a className="text-light text-decoration-none" href="/reports">Reports</a><a className="text-light text-decoration-none" href="/usage">Usage</a></>}
             <span className="badge text-bg-secondary">{user.role === 'product_manager' ? 'Product manager' : 'Customer'}</span>
             <button className="btn btn-outline-light btn-sm" type="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
           </> : <>

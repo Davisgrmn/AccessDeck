@@ -2,12 +2,15 @@ import { Resource } from '../components/Resource';
 import { useState, type FormEvent } from 'react';
 import type { AuthUser } from '../auth';
 import { money, useMutation } from '../management';
+import { AccessCheck } from '../components/AccessCheck';
+import type { Decision } from '../reports';
 
 type Workspace = {
   organization: { id: number; name: string; plan_name: string | null; plan_version_id: number | null; version_number: number | null; status: string | null; monthly_price_cents: number | null; export_limit: number | null; used_count: number; period_end: string; plan_archived_at: string | null };
   reports: { id: number; title: string; sample_data: { label: string; value: number }[] }[];
   features: { key: string; name: string }[];
-  activity: { id: number; action: string; actor: string; created_at: string; details: { before?: unknown; after?: unknown } }[];
+  activity: { id: number; action: string; actor: string; created_at: string; details: { before?: unknown; after?: unknown; explanation?: string } }[];
+  reportAccess: Decision;
 };
 
 export function OrganizationPage({ organizationId, user, csrfToken }: { organizationId: number; user: AuthUser; csrfToken: string }) {
@@ -15,11 +18,12 @@ export function OrganizationPage({ organizationId, user, csrfToken }: { organiza
   const reload = () => setGeneration((value) => value + 1);
   return (
     <Resource<Workspace> key={`${organizationId}-${generation}`} path={`/api/organizations/${organizationId}`}>
-      {({ organization, reports, features, activity }) => (
+      {({ organization, reports, features, activity, reportAccess }) => (
         <section aria-labelledby="organization-title">
           <p className="eyebrow">ORGANIZATION WORKSPACE · ID {organization.id}</p>
           <h1 id="organization-title" className="h2">{organization.name}</h1>
           {user.role === 'product_manager' && <p><a href="/manage">← Customer search</a></p>}
+          <div className="d-flex flex-wrap gap-3 mt-3"><a className="btn btn-primary" href={`/organizations/${organizationId}/reports`}>Open reports</a><a className="btn btn-outline-light" href={`/organizations/${organizationId}/usage`}>View usage and saved exports</a></div>
           <div className="card p-4 my-4">
             <h2 className="h4">Subscription</h2>
             <dl className="row mb-0">
@@ -34,12 +38,13 @@ export function OrganizationPage({ organizationId, user, csrfToken }: { organiza
             </dl>
           </div>
           {user.role === 'product_manager' && <div className="row g-4 mb-4"><div className="col-lg-8"><Resource<{ versions: Assignable[] }> path="/api/manager/assignable-versions">{({ versions }) => <Assignment versions={versions} organization={organization} csrfToken={csrfToken} reload={reload} />}</Resource></div><div className="col-lg-4"><Profile organization={organization} csrfToken={csrfToken} reload={reload} /></div></div>}
+          {user.role === 'product_manager' && <AccessCheck organizationId={organizationId} csrfToken={csrfToken} />}
           <section className="card p-4 mb-4" aria-labelledby="activity-title"><h2 className="h4" id="activity-title">Recent activity</h2>
             {activity.length ? <ul className="list-unstyled mb-0">{activity.map((entry) => <li className="border-bottom py-3" key={entry.id}><p className="mb-1">{activityText(entry)}</p><p className="small text-secondary-emphasis mb-0">{entry.actor} · <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString('en-US', { timeZone: 'UTC' })} UTC</time></p></li>)}</ul> : <p className="mb-0">No activity has been recorded for this organization.</p>}
           </section>
           <h2 className="h4">Organization reports</h2>
           <p className="text-secondary-emphasis">Fictional report previews belonging to this organization.</p>
-          {reports.length ? <div className="row g-3">{reports.map((report) => (
+          {!reportAccess.allowed ? <div className="alert alert-warning" role="alert">{reportAccess.explanation}</div> : reports.length ? <div className="row g-3">{reports.map((report) => (
             <div className="col-lg-6" key={report.id}><div className="card p-4 h-100">
               <h3 className="h5">{report.title}</h3>
               <div className="table-responsive"><table className="table mb-0">
@@ -82,6 +87,7 @@ function Profile({ organization, csrfToken, reload }: { organization: Workspace[
 }
 
 function activityText(entry: Workspace['activity'][number]) {
+  if (entry.details.explanation) return entry.details.explanation;
   if (entry.action === 'subscription.changed') {
     const after = entry.details.after as { display_name: string; version_number: number; status: string };
     return `Demonstration subscription assigned to ${after.display_name} v${after.version_number} (${after.status}).`;

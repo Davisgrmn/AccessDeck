@@ -98,7 +98,7 @@ describe('core PostgreSQL migrations and fixtures', () => {
       expect(Number((await pool.query(`SELECT count(*) FROM ${table}`)).rows[0].count)).toBe(count);
     }
     const migrations = (await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows;
-    expect(migrations.map((row) => row.version)).toEqual(['001_initial_plans.sql', '002_core_schema.sql', '003_accounts_and_sessions.sql', '004_plan_management.sql']);
+    expect(migrations.map((row) => row.version)).toEqual(['001_initial_plans.sql', '002_core_schema.sql', '003_accounts_and_sessions.sql', '004_plan_management.sql', '005_report_exports.sql']);
     expect((await pool.query('SELECT id FROM users WHERE is_active OR password_hash IS NOT NULL')).rows).toEqual([]);
     expect((await pool.query('SELECT * FROM usage_events')).rows).toEqual([]);
   });
@@ -117,7 +117,7 @@ describe('core PostgreSQL migrations and fixtures', () => {
       const plan = (await client.query("SELECT p.id,p.description,v.export_limit FROM plans p JOIN plan_versions v ON v.plan_id=p.id WHERE p.name='Pro'")).rows[0];
       expect(plan).toEqual({ id: before, description: 'Existing edited plan', export_limit: 42 });
       expect((await client.query("SELECT name FROM plans WHERE name='Custom'")).rows).toHaveLength(1);
-      expect(Number((await client.query('SELECT count(*) FROM schema_migrations')).rows[0].count)).toBe(4);
+      expect(Number((await client.query('SELECT count(*) FROM schema_migrations')).rows[0].count)).toBe(5);
       expect(Number((await client.query('SELECT count(*) FROM demo_reports')).rows[0].count)).toBe(6);
     } finally {
       await client.end();
@@ -134,7 +134,7 @@ describe('core PostgreSQL migrations and fixtures', () => {
       expect((await pool.query("SELECT description FROM plans WHERE name='Pro'")).rows[0].description).toBe('Preserve my edits');
       expect((await pool.query("SELECT used_count FROM usage_periods WHERE organization_id=(SELECT id FROM organizations WHERE slug='summit-analytics')")).rows[0].used_count).toBe(3);
       for (const [table, count] of Object.entries({ plans: 3, plan_versions: 3, organizations: 3, users: 4,
-        features: 3, plan_entitlements: 9, subscriptions: 3, usage_periods: 3, demo_reports: 6, schema_migrations: 4 })) {
+        features: 3, plan_entitlements: 9, subscriptions: 3, usage_periods: 3, demo_reports: 6, schema_migrations: 5 })) {
         expect(Number((await pool.query(`SELECT count(*) FROM ${table}`)).rows[0].count)).toBe(count);
       }
     } finally {

@@ -9,6 +9,8 @@ import { OrganizationsPage } from './pages/OrganizationsPage';
 import { PlansPage } from './pages/PlansPage';
 import { PlanBuilderPage } from './pages/PlanBuilderPage';
 import { FeaturesPage } from './pages/FeaturesPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { UsagePage } from './pages/UsagePage';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -18,6 +20,7 @@ export function App() {
   const publicPage = ['/', '/login', '/register', '/plans'].includes(path);
   const versionRoute = path.match(/^\/plans\/([1-9][0-9]*)\/versions\/([1-9][0-9]*)$/);
   const managerPage = ['/manage', '/features', '/plans/new'].includes(path) || Boolean(versionRoute);
+  const reportRoute = path.match(/^\/organizations\/([1-9][0-9]*)\/(reports|usage)$/);
   useEffect(() => {
     const controller = new AbortController();
     api<Session>('/api/auth/session', { signal: controller.signal }).then(setSession).catch(() => {
@@ -51,6 +54,10 @@ export function App() {
   else if (!session.user) page = <p role="status">Opening sign-in…</p>;
   else if (managerPage && session.user.role !== 'product_manager') page = <div className="alert alert-warning" role="alert">This page requires a product manager account. <a className="alert-link" href="/dashboard">Return to your dashboard</a>.</div>;
   else if (path === '/dashboard') page = <DashboardPage user={session.user} />;
+  else if (path === '/reports' || path === '/usage') page = session.user.organization_id
+    ? path === '/reports' ? <ReportsPage organizationId={session.user.organization_id} csrfToken={session.csrfToken} /> : <UsagePage organizationId={session.user.organization_id} />
+    : <p>Select a customer organization to open its reports or usage. <a href="/manage">Search customers</a>.</p>;
+  else if (reportRoute) page = reportRoute[2] === 'reports' ? <ReportsPage organizationId={Number(reportRoute[1])} csrfToken={session.csrfToken} /> : <UsagePage organizationId={Number(reportRoute[1])} />;
   else if (path === '/organization' && session.user.organization_id) page = <OrganizationPage organizationId={session.user.organization_id} user={session.user} csrfToken={session.csrfToken} />;
   else if (path === '/manage') page = <OrganizationsPage />;
   else if (path === '/features') page = <FeaturesPage csrfToken={session.csrfToken} />;

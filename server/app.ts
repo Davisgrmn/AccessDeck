@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import { fileURLToPath } from 'node:url';
 import { authentication, type User } from './auth.js';
 import { management } from './management.js';
+import { reports } from './reports.js';
 
 // A small interface lets API tests verify failures without a live database.
 export interface Database {
@@ -9,7 +10,7 @@ export interface Database {
   connect?(): Promise<{ query: Database['query']; release?: () => void }>;
 }
 
-export function createApp(database: Database, frontendDirectory = fileURLToPath(new URL('../client/', import.meta.url)), options: { secureCookies?: boolean } = {}) {
+export function createApp(database: Database, frontendDirectory = fileURLToPath(new URL('../client/', import.meta.url)), options: { secureCookies?: boolean; clock?: () => Date } = {}) {
   const app = express();
   app.disable('x-powered-by');
   // Only the local Nginx proxy may supply the request protocol/client address.
@@ -24,6 +25,7 @@ export function createApp(database: Database, frontendDirectory = fileURLToPath(
   const auth = authentication(database, options.secureCookies ?? process.env.SESSION_COOKIE_SECURE === 'true');
   app.use('/api/auth', auth.router);
   app.use('/api/manager', management(database, auth));
+  app.use('/api/organizations', reports(database, auth, options.clock));
 
   app.get('/api/health', async (_request, response) => {
     try {
@@ -70,40 +72,12 @@ export function createApp(database: Database, frontendDirectory = fileURLToPath(
     }
   });
 
-  app.get('/api/organizations/:organizationId', auth.load, auth.requireUser, async (request, response) => {
-    const id = Number(request.params.organizationId);
-    const user = response.locals.user as User;
-    if (!Number.isSafeInteger(id) || id < 1) { response.status(404).json({ error: 'Organization not found.' }); return; }
-    if (user.role !== 'product_manager' && user.organization_id !== id) {
-      response.status(403).json({ error: 'You can only access your own organization.' }); return;
-    }
-    const result = await database.query(`
-      SELECT o.id,o.name,o.created_at,v.display_name AS plan_name,v.plan_id,v.id AS plan_version_id,v.version_number,
-        v.monthly_price_cents,v.export_limit,s.status,s.changed_at,p.archived_at AS plan_archived_at,
-        COALESCE(u.used_count,0) AS used_count,
-        date_trunc('month',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS period_start,
-        (date_trunc('month',now() AT TIME ZONE 'UTC')+interval '1 month') AT TIME ZONE 'UTC' AS period_end
-      FROM organizations o LEFT JOIN subscriptions s ON s.organization_id=o.id
-      LEFT JOIN plan_versions v ON v.id=s.plan_version_id LEFT JOIN plans p ON p.id=v.plan_id
-      LEFT JOIN usage_periods u ON u.organization_id=o.id AND u.metric='csv_exports'
-        AND u.period_start=date_trunc('month',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
-      WHERE o.id=$1
-    `, [id]);
-    if (!result.rows[0]) { response.status(404).json({ error: 'Organization not found.' }); return; }
-    const reports = await database.query('SELECT id,title,sample_data FROM demo_reports WHERE organization_id=$1 ORDER BY title,id', [id]);
-    const activity = await database.query(`SELECT a.id,a.action,a.details,a.created_at,COALESCE(u.name,'System') AS actor
-      FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id WHERE a.organization_id=$1 ORDER BY a.created_at DESC,a.id DESC LIMIT 20`, [id]);
-    const features = await database.query(`SELECT f.key,f.name FROM subscriptions s JOIN plan_entitlements e ON e.plan_version_id=s.plan_version_id
-      JOIN features f ON f.id=e.feature_id WHERE s.organization_id=$1 AND e.enabled ORDER BY f.name`, [id]);
-    response.json({ organization: result.rows[0], reports: reports.rows, activity: activity.rows, features: features.rows });
-  });
-
   // Unknown API routes must not silently return the frontend HTML.
   app.use('/api', (_request, response) => {
     response.status(404).json({ error: 'API route not found' });
   });
   app.use(express.static(frontendDirectory));
-  app.get(['/', '/login', '/register', '/dashboard', '/organization', '/manage', '/organizations/:organizationId', '/plans', '/plans/new', '/plans/:planId/versions/:versionId', '/features'],
+  app.get(['/', '/login', '/register', '/dashboard', '/organization', '/manage', '/organizations/:organizationId', '/reports', '/usage', '/organizations/:organizationId/reports', '/organizations/:organizationId/usage', '/plans', '/plans/new', '/plans/:planId/versions/:versionId', '/features'],
     (_request, response) => response.sendFile('index.html', { root: frontendDirectory }));
 
   const handleError: ErrorRequestHandler = (error, _request, response, _next) => {

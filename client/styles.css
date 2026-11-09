@@ -12,5 +12,6 @@ body { margin: 0; }
 a:focus-visible { outline: 3px solid #b3a2ff; outline-offset: 5px; }
 .account-panel { max-width: 480px; }
 .editor-panel { max-width: 860px; }
+.access-feature-select { max-width: 340px; }
 input:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #b3a2ff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
