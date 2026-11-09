@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:db": "vitest run tests/database.test.ts",
     "test:management": "vitest run tests/management.test.ts",
-    "test:exports": "vitest run tests/reports.test.ts tests/access.test.ts --reporter=verbose",
+    "test:exports": "vitest run tests/reports.test.ts tests/access.test.ts tests/export-request-key.test.ts --reporter=verbose",
     "db:setup": "node scripts/db.mjs",
     "manager:create": "node scripts/create-manager.mjs",
     "dev:client": "vite --host 127.0.0.1"

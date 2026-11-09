@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../auth';
 import { UsageSummary } from '../components/UsageSummary';
-import { downloadCsv, utcDate, type Decision, type ExpandedSummary, type ExportResult, type Report, type ReportList } from '../reports';
+import { downloadCsv, exportRequestKey, utcDate, type Decision, type ExpandedSummary, type ExportResult, type Report, type ReportList } from '../reports';
 
 type Attempt = { reportId: number; requestKey: string };
 type Outcome = { ok: boolean; message: string; result?: ExportResult; attempt: Attempt };
@@ -54,19 +54,19 @@ export function ReportsPage({ organizationId, csrfToken }: { organizationId: num
     }
   }
   async function exportReport(retry = false, concurrent = false) {
-    if (!activeId && !retry) return;
-    const attempt = retry && lastAttempt ? lastAttempt : { reportId: activeId!, requestKey: crypto.randomUUID() };
-    remember(attempt);
+    if (retry ? !lastAttempt : !activeId) return;
     setPending(true); setError(''); setOutcomes([]);
     try {
-      const attempts = concurrent ? [attempt, { reportId: attempt.reportId, requestKey: crypto.randomUUID() }] : [attempt];
+      const attempt = retry ? lastAttempt! : { reportId: activeId!, requestKey: exportRequestKey() };
+      const attempts = concurrent ? [attempt, { reportId: attempt.reportId, requestKey: exportRequestKey() }] : [attempt];
+      remember(attempt);
       const results = await Promise.all(attempts.map(requestExport));
       setOutcomes(results);
       const completed = results.find((outcome) => outcome.ok);
       if (completed) remember(completed.attempt);
       if (!concurrent && completed?.result) downloadCsv(completed.result);
       setData(await api<ReportList>(base + '/reports'));
-    } catch (failure) { setError(failure instanceof Error ? failure.message : 'The usage display could not be refreshed.'); }
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'The export request could not be completed. Please try again.'); }
     finally { setPending(false); }
   }
   async function showSummary() {
