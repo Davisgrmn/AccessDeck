@@ -11,6 +11,8 @@ import { PlanBuilderPage } from './pages/PlanBuilderPage';
 import { FeaturesPage } from './pages/FeaturesPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { UsagePage } from './pages/UsagePage';
+import { BillingPage } from './pages/BillingPage';
+import { EventsPage } from './pages/EventsPage';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -19,7 +21,7 @@ export function App() {
   const path = window.location.pathname;
   const publicPage = ['/', '/login', '/register', '/plans'].includes(path);
   const versionRoute = path.match(/^\/plans\/([1-9][0-9]*)\/versions\/([1-9][0-9]*)$/);
-  const managerPage = ['/manage', '/features', '/plans/new'].includes(path) || Boolean(versionRoute);
+  const managerPage = ['/manage', '/features', '/plans/new', '/events'].includes(path) || Boolean(versionRoute);
   const reportRoute = path.match(/^\/organizations\/([1-9][0-9]*)\/(reports|usage)$/);
   useEffect(() => {
     const controller = new AbortController();
@@ -54,6 +56,8 @@ export function App() {
   else if (!session.user) page = <p role="status">Opening sign-in…</p>;
   else if (managerPage && session.user.role !== 'product_manager') page = <div className="alert alert-warning" role="alert">This page requires a product manager account. <a className="alert-link" href="/dashboard">Return to your dashboard</a>.</div>;
   else if (path === '/dashboard') page = <DashboardPage user={session.user} />;
+  else if (path === '/billing') page = session.user.role === 'customer' ? <BillingPage csrfToken={session.csrfToken} /> : <p>Customers manage their own demonstration subscriptions here. <a href="/manage">Open customer details to assign a plan as a manager</a>.</p>;
+  else if (path === '/events') page = <EventsPage />;
   else if (path === '/reports' || path === '/usage') page = session.user.organization_id
     ? path === '/reports' ? <ReportsPage organizationId={session.user.organization_id} csrfToken={session.csrfToken} /> : <UsagePage organizationId={session.user.organization_id} />
     : <p>Select a customer organization to open its reports or usage. <a href="/manage">Search customers</a>.</p>;

@@ -23,7 +23,7 @@ export function OrganizationPage({ organizationId, user, csrfToken }: { organiza
           <p className="eyebrow">ORGANIZATION WORKSPACE · ID {organization.id}</p>
           <h1 id="organization-title" className="h2">{organization.name}</h1>
           {user.role === 'product_manager' && <p><a href="/manage">← Customer search</a></p>}
-          <div className="d-flex flex-wrap gap-3 mt-3"><a className="btn btn-primary" href={`/organizations/${organizationId}/reports`}>Open reports</a><a className="btn btn-outline-light" href={`/organizations/${organizationId}/usage`}>View usage and saved exports</a></div>
+          <div className="d-flex flex-wrap gap-3 mt-3"><a className="btn btn-primary" href={`/organizations/${organizationId}/reports`}>Open reports</a><a className="btn btn-outline-light" href={`/organizations/${organizationId}/usage`}>View usage and saved exports</a>{user.role === 'product_manager' ? <a className="btn btn-outline-light" href={`/events?organizationId=${organizationId}`}>Search organization activity</a> : <a className="btn btn-outline-light" href="/billing">Manage demonstration plan</a>}</div>
           <div className="card p-4 my-4">
             <h2 className="h4">Subscription</h2>
             <dl className="row mb-0">

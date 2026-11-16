@@ -48,12 +48,18 @@ npm run typecheck
 npm test
 npm run test:management
 npm run test:exports
+npm run test:checkpoint5
 ```
 
 Tests include a temporary PostgreSQL instance and leave your application database
 untouched. They cover authentication, role/organization restrictions, draft forms,
 published versions, customer search, UTC quotas, concurrent exports, duplicate retries,
 and usage-preserving plan assignment. Export checks use isolated databases.
+
+For the browser workflow, install Chromium once with `npx playwright install chromium`,
+then run `npm run test:e2e`. This builds the app and tests all twelve pages, plan
+changes, access, exports, usage, and activity on an ordinary HTTP origin using a
+temporary database. It leaves local accounts and data untouched.
 
 ## Accounts and pages
 
@@ -63,6 +69,10 @@ and usage-preserving plan assignment. Export checks use isolated databases.
 - `/organization`: the signed-in customer's subscription and private report previews.
 - `/reports`: organization report previews, expanded summaries, CSV exports, and retry/concurrency checks.
 - `/usage`: current UTC allowance and dated exports with saved CSV downloads.
+- `/billing`: customers preview and confirm demonstration upgrades, downgrades,
+  and a return to Free; consumed monthly usage is preserved and no payment is collected.
+- `/events`: manager history of actual changes, access decisions, and exports,
+  filtered by organization, action, outcome, UTC dates, or search text, with pagination.
 - `/plans`: published catalog for customers; draft management and version history for managers.
 - `/plans/new`: manager plan builder; save a draft, then publish its fixed settings.
 - `/features`: manager feature create/edit forms, unused-definition deletion, and archiving.

@@ -16,6 +16,8 @@
     "test:db": "vitest run tests/database.test.ts",
     "test:management": "vitest run tests/management.test.ts",
     "test:exports": "vitest run tests/reports.test.ts tests/access.test.ts tests/export-request-key.test.ts --reporter=verbose",
+    "test:checkpoint5": "vitest run tests/checkpoint5.test.ts --reporter=verbose",
+    "test:e2e": "npm run build && playwright test",
     "db:setup": "node scripts/db.mjs",
     "manager:create": "node scripts/create-manager.mjs",
     "dev:client": "vite --host 127.0.0.1"
@@ -29,6 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@types/express": "^5.0.3",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.15.5",

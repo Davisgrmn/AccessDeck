@@ -103,6 +103,7 @@ rsync -rlptz --safe-links --chmod=u+rwX,go+rX \
   --exclude='node_modules/' --exclude='dist/' --exclude='.local/' \
   --include='/package.json' --include='/package-lock.json' \
   --include='/tsconfig*.json' --include='/vite.config.ts' --include='/vitest.config.ts' \
+  --include='/playwright.config.ts' \
   --include='/eslint.config.mjs' \
   --include='/README.md' --include='/start.sh' \
   --include='/client/***' --include='/server/***' --include='/scripts/***' \

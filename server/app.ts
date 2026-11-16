@@ -1,8 +1,11 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { fileURLToPath } from 'node:url';
-import { authentication, type User } from './auth.js';
+import { authentication } from './auth.js';
 import { management } from './management.js';
 import { reports } from './reports.js';
+import { billing } from './billing.js';
+import { activity } from './activity.js';
+import { dashboard } from './dashboard.js';
 
 // A small interface lets API tests verify failures without a live database.
 export interface Database {
@@ -26,6 +29,9 @@ export function createApp(database: Database, frontendDirectory = fileURLToPath(
   app.use('/api/auth', auth.router);
   app.use('/api/manager', management(database, auth));
   app.use('/api/organizations', reports(database, auth, options.clock));
+  app.use('/api/billing', billing(database, auth, options.clock));
+  app.use('/api/events', activity(database, auth));
+  app.use('/api/dashboard', dashboard(database, auth, options.clock));
 
   app.get('/api/health', async (_request, response) => {
     try {
@@ -59,25 +65,12 @@ export function createApp(database: Database, frontendDirectory = fileURLToPath(
     response.json({ reports: result.rows });
   });
 
-  app.get('/api/dashboard', auth.load, auth.requireUser, async (_request, response) => {
-    const user = response.locals.user as User;
-    if (user.role === 'product_manager') {
-      const result = await database.query(`SELECT
-        (SELECT count(*)::integer FROM organizations) AS organizations,
-        (SELECT count(*)::integer FROM users WHERE role='customer' AND is_active) AS customers,
-        (SELECT count(*)::integer FROM plans WHERE archived_at IS NULL) AS plans`);
-      response.json({ user, summary: result.rows[0] });
-    } else {
-      response.json({ user });
-    }
-  });
-
   // Unknown API routes must not silently return the frontend HTML.
   app.use('/api', (_request, response) => {
     response.status(404).json({ error: 'API route not found' });
   });
   app.use(express.static(frontendDirectory));
-  app.get(['/', '/login', '/register', '/dashboard', '/organization', '/manage', '/organizations/:organizationId', '/reports', '/usage', '/organizations/:organizationId/reports', '/organizations/:organizationId/usage', '/plans', '/plans/new', '/plans/:planId/versions/:versionId', '/features'],
+  app.get(['/', '/login', '/register', '/dashboard', '/organization', '/manage', '/organizations/:organizationId', '/reports', '/usage', '/organizations/:organizationId/reports', '/organizations/:organizationId/usage', '/plans', '/plans/new', '/plans/:planId/versions/:versionId', '/features', '/billing', '/events'],
     (_request, response) => response.sendFile('index.html', { root: frontendDirectory }));
 
   const handleError: ErrorRequestHandler = (error, _request, response, _next) => {

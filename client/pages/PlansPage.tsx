@@ -43,7 +43,7 @@ function CustomerPlans({ user }: { user: AuthUser | null }) {
     <p>Latest published version: v{plan.version_number}</p><p>{plan.export_limit} CSV exports / UTC month</p><ul>{plan.features.map((feature) => <li key={feature.key}>{feature.name}</li>)}</ul>
   </article></div>)}</div>;
   return <section aria-labelledby="plans-title"><p className="eyebrow">DEMONSTRATION SUBSCRIPTIONS</p><h1 id="plans-title" className="h2">Plans</h1><p className="text-secondary-emphasis">Compare the latest published versions. Prices are informational; no payment is collected.</p>
-    {user && <p><a href="/organization">View your assigned version and subscription</a></p>}
+    {user && <p><a href="/organization">View your assigned version and subscription</a> · <a href="/billing">Preview a demonstration plan change</a></p>}
     <Resource<{ plans: CatalogPlan[] }> path="/api/plans">{({ plans }) => !plans.length ? <p role="status">No published plans are available.</p> : user?.organization_id ? <Resource<{ organization: { plan_id: number; version_number: number } }> path={`/api/organizations/${user.organization_id}`}>{({ organization }) => cards(plans, organization)}</Resource> : cards(plans)}</Resource>
   </section>;
 }

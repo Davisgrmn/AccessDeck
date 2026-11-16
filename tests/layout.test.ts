@@ -30,6 +30,8 @@ describe('shared application layout', () => {
     expect(customer).toContain('href="/organization"');
     expect(customer).toContain('href="/dashboard"');
     expect(customer).toContain('href="/plans"');
+    expect(customer).toContain('href="/billing"');
+    expect(customer).not.toContain('href="/events"');
     expect(customer).not.toContain('href="/features"');
     expect(customer).toContain('Sign out');
     expect(customer).not.toContain('href="/manage"');
@@ -38,6 +40,8 @@ describe('shared application layout', () => {
     expect(manager).toContain('href="/manage"');
     expect(manager).toContain('href="/plans"');
     expect(manager).toContain('href="/features"');
+    expect(manager).toContain('href="/events"');
+    expect(manager).not.toContain('href="/billing"');
     expect(manager).not.toContain('href="/organization"');
   });
 });

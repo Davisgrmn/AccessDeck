@@ -53,9 +53,9 @@ export function checkRevision(row: Record<string, unknown>, revision: unknown) {
   if (id(revision) !== row.revision) throw new InputError('This record changed in another tab. Reload before saving.', 409);
 }
 
-export async function audit(client: Database, user: User, action: string, type: string, target: number, details: unknown, organization: number | null = null) {
+export async function audit(client: Database, user: User, action: string, type: string, target: number, details: Record<string, unknown>, organization: number | null = null) {
   await client.query('INSERT INTO audit_logs(actor_user_id,organization_id,action,target_type,target_id,details) VALUES ($1,$2,$3,$4,$5,$6::jsonb)',
-    [user.id, organization, action, type, target, JSON.stringify(details)]);
+    [user.id, organization, action, type, target, JSON.stringify({ outcome: 'succeeded', ...details })]);
 }
 
 export async function includeFeatures(client: Database, versionId: number, featureIds: number[]) {
