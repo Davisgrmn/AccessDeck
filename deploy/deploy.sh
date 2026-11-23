@@ -107,7 +107,7 @@ rsync -rlptz --safe-links --chmod=u+rwX,go+rX \
   --include='/eslint.config.mjs' \
   --include='/README.md' --include='/start.sh' \
   --include='/client/***' --include='/server/***' --include='/scripts/***' \
-  --include='/db/***' --include='/tests/***' --include='/deploy/***' \
+  --include='/db/***' --include='/tests/***' --include='/deploy/***' --include='/docs/***' \
   --exclude='*' -e "$local_tmp/ssh" ./ "$target:$remote_stage/"
 
 phase='server build and restart'

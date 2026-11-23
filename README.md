@@ -3,6 +3,8 @@
 A CS408 subscription access and usage management project using React, Express,
 TypeScript, and PostgreSQL.
 
+For EC2 deployment, logs, backups, HTTPS, and reboot checks, see [Setup and operations](docs/operations.md).
+
 ## Prerequisites
 
 - Linux and Bash. On Windows, use Ubuntu in WSL.

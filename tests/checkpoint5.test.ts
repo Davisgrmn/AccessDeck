@@ -286,12 +286,34 @@ describe('checkpoint 5 real application event history and dashboards', () => {
     const customer = await subject.agent.get('/api/dashboard');
     expect(customer.status).toBe(200);
     expect(customer.body.usage).toMatchObject({ organization_id: subject.org, plan_name: 'Pro', used: 1, remaining: 9 });
+    expect(customer.body.access.export).toMatchObject({ allowed: true, remaining: 9 });
     expect(customer.body.activity.length).toBeGreaterThan(0);
     expect(customer.body.activity.every((entry: { organization_id: number }) => entry.organization_id === subject.org)).toBe(true);
     const overview = await manager.get('/api/dashboard');
     expect(overview.status).toBe(200);
     expect(overview.body.summary.organizations).toBeGreaterThan(3);
     expect(overview.body.activity.some((entry: { organization_id: number }) => entry.organization_id === stranger.org)).toBe(true);
+  });
+
+  it('populates dashboard charts from actual subscriptions and customer registrations in UTC', async () => {
+    const subject = await account();
+    const older = await account();
+    const before = (await manager.get('/api/dashboard')).body;
+    expect((await change(subject, versions.pro)).status).toBe(200);
+    const after = (await manager.get('/api/dashboard')).body;
+    const count = (data: typeof before, name: string) => data.plans.find((plan: { name: string }) => plan.name === name).organizations;
+    expect(count(after, 'Pro')).toBe(count(before, 'Pro') + 1);
+    expect(count(after, 'Free')).toBe(count(before, 'Free') - 1);
+    await fixture.pool.query("UPDATE users SET created_at='2026-02-15T00:00:00Z' WHERE id=$1", [subject.user]);
+    await fixture.pool.query("UPDATE users SET created_at='2026-02-14T23:59:59.999Z' WHERE id=$1", [older.user]);
+    const shifted = request.agent(createApp(fixture.pool, undefined, { clock: () => new Date('2026-03-01T00:30:00+14:00') }));
+    const session = await shifted.get('/api/auth/session');
+    expect((await shifted.post('/api/auth/login').set('X-CSRF-Token', session.body.csrfToken).send({ email: 'cp5.manager@example.test', password })).status).toBe(200);
+    const chart = (await shifted.get('/api/dashboard')).body.signups;
+    expect(chart).toHaveLength(14);
+    expect(chart[0]).toEqual({ date: '2026-02-15', customers: 1 });
+    expect(chart[13].date).toBe('2026-02-28');
+    expect(chart.reduce((total: number, point: { customers: number }) => total + point.customers, 0)).toBe(1);
   });
 
   it('preserves customer plan changes and searchable activity across startup migrations and application restart', async () => {

@@ -165,6 +165,13 @@ test('all twelve pages support plan change → access → CSV → usage → sear
 test('billing, activity filters, and the shared shell fit a narrow screen', async ({ page, browser }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await register(page, 'mobile.customer@example.test', 'Mobile Organization');
+  await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  const navigation = page.getByRole('navigation', { name: 'Main navigation', exact: true });
+  await expect(navigation.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(navigation.getByRole('link', { name: 'Billing', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: 'Events', exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Open navigation', exact: true })).toBeFocused();
   for (const path of ['/dashboard', '/billing', '/reports', '/usage', '/plans', '/organization']) {
     await page.goto(origin + path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -179,6 +186,9 @@ test('billing, activity filters, and the shared shell fit a narrow screen', asyn
     await manager.getByLabel('Password', { exact: true }).fill(password);
     await manager.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(manager).toHaveURL(origin + '/dashboard');
+    await manager.getByRole('button', { name: 'Open navigation', exact: true }).click();
+    await expect(manager.getByRole('navigation', { name: 'Main navigation', exact: true }).getByRole('link', { name: 'Events', exact: true })).toBeVisible();
+    await manager.keyboard.press('Escape');
     await manager.goto(origin + '/events');
     await expect(manager.getByRole('form', { name: 'Event history filters', exact: true })).toBeVisible();
     expect(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
