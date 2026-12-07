@@ -269,7 +269,7 @@ describe('checkpoint 5 real application event history and dashboards', () => {
   });
 
   it('rejects malformed filters and dates with helpful errors', async () => {
-    for (const query of [{ outcome: 'failed' }, { from: '2026-02-30' }, { to: 'yesterday' }, { from: '2026-02-02', to: '2026-02-01' },
+    for (const query of [{ outcome: 'failed' }, { from: '2026-02-30' }, { from: '0000-01-01' }, { to: '0000-12-31' }, { to: 'yesterday' }, { from: '2026-02-02', to: '2026-02-01' },
       { organizationId: '0' }, { page: '-1' }, { pageSize: '51' }, { page: '100001' }, { q: 'a'.repeat(101) }, { action: ['one', 'two'] }]) {
       const result = await manager.get('/api/events').query(query);
       expect(result.status, JSON.stringify(query)).toBe(400);

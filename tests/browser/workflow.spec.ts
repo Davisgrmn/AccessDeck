@@ -194,3 +194,15 @@ test('billing, activity filters, and the shared shell fit a narrow screen', asyn
     expect(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await managerContext.close(); }
 });
+
+test('a gateway failure shows a useful error and the page recovers after reload', async ({ page }) => {
+  await register(page, 'gateway.customer@example.test', 'Gateway test organization');
+  const route = '**/api/organizations/*/usage';
+  await page.route(route, (request) => request.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad Gateway</html>' }));
+  await page.goto(origin + '/usage');
+  await expect(page.getByRole('alert')).toContainText('The server is unavailable. Please reload the page and try again.');
+  await page.unroute(route);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Export usage', exact: true })).toBeVisible();
+  await expect(page.getByTestId('usage-total')).toContainText('0 / 0');
+});

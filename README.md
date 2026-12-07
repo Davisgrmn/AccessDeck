@@ -4,6 +4,9 @@ A CS408 subscription access and usage management project using React, Express,
 TypeScript, and PostgreSQL.
 
 For EC2 deployment, logs, backups, HTTPS, and reboot checks, see [Setup and operations](docs/operations.md).
+The [final schema and wireframe scope](docs/schema-and-scope.md) documents the finished
+core application. See the [final regression review](docs/final-review.md) for checks
+and fixes. No stretch goals are planned.
 
 ## Prerequisites
 

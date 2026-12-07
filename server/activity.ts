@@ -33,7 +33,7 @@ function queryText(value: unknown, label: string, maximum: number) {
 
 function dateFilter(value: unknown, label: string) {
   const result = queryText(value, label, 10);
-  if (result && (!/^\d{4}-\d{2}-\d{2}$/.test(result)
+  if (result && (!/^\d{4}-\d{2}-\d{2}$/.test(result) || result.startsWith('0000-')
     || !Number.isFinite(new Date(result + 'T00:00:00Z').getTime())
     || new Date(result + 'T00:00:00Z').toISOString().slice(0, 10) !== result)) throw new InputError(`Choose a valid ${label}.`);
   return result ? result + 'T00:00:00.000Z' : null;
